@@ -89,13 +89,19 @@ router.post('/banks/:id/link_token', async (req, res) => {
 
 // save the bank that was just linked in Plaid Link
 router.post('/banks', async (req, res) => {
-	const { public_token, name } = req.body || {};
+	const { public_token, allowDuplicate } = req.body || {};
+	const name = req.body?.name || 'Bank';
 	if (!public_token) {
 		return res.status(400).json({ error: 'Missing public token' });
 	}
 
+	// ask before the exchange, because Plaid limits how many access tokens we get
+	if (allowDuplicate !== true && await Bank.isLinked(name)) {
+		return res.status(409).json({ error: `${name} is already linked` });
+	}
+
 	const { accessToken, itemId } = await plaid.exchangePublicToken(public_token);
-	await Bank.create(name || 'Bank', accessToken, itemId);
+	await Bank.create(name, accessToken, itemId);
 	res.status(201).json({ success: true });
 });
 

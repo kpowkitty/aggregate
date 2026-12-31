@@ -399,6 +399,30 @@ test('a bank that cannot be saved shows an error', async (t) => {
 	await until(() => !window.document.querySelector('button').disabled);
 });
 
+test('adding a bank that is already linked asks first', async () => {
+	await Bank.create('Chase', 'SECRET-a', 'a');
+	const window = await openPage();
+	const asks = () => window.document.body.textContent.includes('Chase is already linked');
+	const exchanges = plaid.exchangePublicToken.mock.callCount();
+
+	const first = await clickAddBank(window);
+	await first.onSuccess('b', { institution: { name: 'Chase' } });
+	await until(asks);
+	click(window, "Don't add");
+	await until(() => !asks());
+	assert.equal((await Bank.findAll()).length, 1);
+	assert.equal(plaid.exchangePublicToken.mock.callCount(), exchanges, 'used up a login');
+
+	const second = await clickAddBank(window);
+	await second.onSuccess('c', { institution: { name: 'Chase' } });
+	await until(asks);
+	click(window, 'Add anyway');
+	await until(() => column(window, 3).length === 10);
+	assert.ok(!asks());
+	assert.equal(errorOn(window), undefined);
+	assert.equal((await Bank.findAll()).length, 2);
+});
+
 test('an expired bank can be reconnected without adding it twice', async (t) => {
 	await Bank.create('Chase', 'SECRET-a', 'a');
 	const working = plaid.getTransactions;

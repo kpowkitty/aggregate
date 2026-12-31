@@ -32,6 +32,16 @@ async function findById(id) {
 }
 
 /**
+ * Check whether a bank is already linked
+ * @param {string} name - Bank name
+ * @returns {Promise<boolean>} True if there is a bank with this name
+ */
+async function isLinked(name) {
+	const [rows] = await db.execute('SELECT id FROM banks WHERE name = ? LIMIT 1', [name]);
+	return rows.length > 0;
+}
+
+/**
  * Save a newly linked bank
  * @param {string} name - Bank name to display
  * @param {string} accessToken - Plaid access token
@@ -76,6 +86,6 @@ async function setCardHidden(bankId, accountId, hidden) {
 		: 'DELETE FROM hidden_cards WHERE bank_id = ? AND account_id = ?', [bankId, accountId]);
 }
 
-module.exports = { findAll, findById, create, remove, findHiddenCards, setCardHidden };
+module.exports = { findAll, findById, isLinked, create, remove, findHiddenCards, setCardHidden };
 
 // vim: set ts=2 sw=2 sts=2 noet filetype=javascript:

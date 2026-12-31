@@ -49,6 +49,21 @@ test('several banks can be linked, each with its transactions', async () => {
 	assert.ok(!JSON.stringify(banks).includes('SECRET'), 'leaks an access token');
 });
 
+test('linking a bank again needs confirmation, before Plaid is asked', async () => {
+	await addBank('a', 'Chase');
+	const exchanges = plaid.exchangePublicToken.mock.callCount();
+
+	const refused = await addBank('b', 'Chase');
+	assert.equal(refused.status, 409);
+	assert.match(refused.text, /Chase is already linked/);
+	assert.equal(plaid.exchangePublicToken.mock.callCount(), exchanges);
+	assert.equal((await getBanks()).length, 1);
+
+	const again = { public_token: 'b', name: 'Chase', allowDuplicate: true };
+	assert.equal((await send('POST', '/api/banks', again)).status, 201);
+	assert.equal((await getBanks()).length, 2);
+});
+
 test('access tokens are encrypted in the database', async () => {
 	await addBank('a', 'Chase');
 	await addBank('b', 'Ally');

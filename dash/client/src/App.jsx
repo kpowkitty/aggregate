@@ -15,7 +15,7 @@ const PENDING_RETRY_MS = 3000;
  * @param {string} method - HTTP method
  * @param {string} path - Path under /api
  * @param {Object} data - JSON to send, if any
- * @returns {Promise<Object>} The response body
+ * @returns {Promise<Object>} The response body. Errors have the HTTP status.
  */
 async function api(method, path, data) {
 	const res = await fetch(`/api${path}`, {
@@ -24,7 +24,10 @@ async function api(method, path, data) {
 		body: JSON.stringify(data),
 	});
 	const body = await res.json().catch(() => ({}));
-	if (!res.ok) throw new Error(body.error || 'Could not reach the server');
+	if (!res.ok) {
+		const err = new Error(body.error || 'Could not reach the server');
+		throw Object.assign(err, { status: res.status });
+	}
 	return body;
 }
 
@@ -34,6 +37,7 @@ function App() {
 	const [dates, setDates] = useState(() => datesOf(DEFAULT_RANGE));
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState('');
+	const [duplicate, setDuplicate] = useState(null);	// bank waiting for a yes or no
 	const latestLoad = useRef(0);
 
 	const loadBanks = useCallback(async () => {
@@ -82,9 +86,18 @@ function App() {
 		}
 	}
 
-	async function addBank(publicToken, metadata) {
-		const bank = { public_token: publicToken, name: metadata.institution?.name };
-		if (await attempt('save your bank', api('POST', '/banks', bank))) await loadBanks();
+	// the server answers 409 if the bank is already linked, so we can ask first
+	async function saveBank(bank) {
+		setDuplicate(null);
+		const request = api('POST', '/banks', bank).catch(err => {
+			if (err.status !== 409) throw err;
+			setDuplicate(bank);
+		});
+		if (await attempt('save your bank', request)) await loadBanks();
+	}
+
+	function addBank(publicToken, metadata) {
+		return saveBank({ public_token: publicToken, name: metadata.institution?.name });
 	}
 
 	async function removeBank(bank) {
@@ -115,6 +128,19 @@ function App() {
 
 			<main className="content">
 				{error && <p className="message message-error" role="alert">{error}</p>}
+				{duplicate && (
+					<div className="message" role="alert">
+						{duplicate.name} is already linked. Adding it again uses up another Plaid
+						login, so only do it for a different username.
+						<button
+							className="btn"
+							onClick={() => saveBank({ ...duplicate, allowDuplicate: true })}
+						>
+							Add anyway
+						</button>
+						<button className="btn" onClick={() => setDuplicate(null)}>Don't add</button>
+					</div>
+				)}
 				{banks.map(bank => (
 					<BankStatus key={bank.id} bank={bank} onReconnected={loadBanks} onError={setError} />
 				))}
