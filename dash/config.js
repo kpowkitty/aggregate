@@ -11,6 +11,10 @@ const env = process.env;
 module.exports = {
 	PORT: env.PORT || env.APP_PORT || 8317,
 
+	// Only this computer can connect. Containers need 0.0.0.0, and rely on
+	// compose.yaml to keep others out.
+	LISTEN_HOST: env.LISTEN_HOST || 'localhost',
+
 	// Encrypts bank access tokens in the database, as 64 hex digits
 	TOKEN_KEY: env.TOKEN_KEY || '',
 

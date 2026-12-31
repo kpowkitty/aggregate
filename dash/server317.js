@@ -5,10 +5,10 @@
 'use strict';
 
 const app = require('./app.js');
-const { PORT } = require('./config.js');
+const { PORT, LISTEN_HOST } = require('./config.js');
 
-// Finally, start server. Only this computer can connect, as there is no login.
-app.listen(PORT, 'localhost', err => {
+// Finally, start server
+app.listen(PORT, LISTEN_HOST, err => {
 	if (err) throw err;
 	console.log(`Server running on http://localhost:${PORT}/`);
 });

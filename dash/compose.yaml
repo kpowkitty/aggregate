@@ -1,0 +1,38 @@
+# Runs Aggregate with Docker or Podman: ./run.sh
+name: aggregate
+
+services:
+  app:
+    build: .
+    depends_on:
+      - db
+    ports:
+      # only this computer can connect, as there is no login
+      - "127.0.0.1:8317:8317"
+    volumes:
+      # Plaid keys and TOKEN_KEY. The settings below win over the ones in it.
+      - ./.env:/app/.env:ro
+    environment:
+      LISTEN_HOST: 0.0.0.0
+      PORT: 8317
+      DB_HOST: db
+      DB_USER: agg
+      DB_PASSWORD: aggregate
+      DB_NAME: authdb
+
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.mysql
+    # no ports, so only the app can reach it and the password can be simple
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_USER: agg
+      MARIADB_PASSWORD: aggregate
+      MARIADB_DATABASE: authdb
+    volumes:
+      - db-data:/var/lib/mysql
+
+# Holds your linked banks. Deleting it means linking them all again.
+volumes:
+  db-data:

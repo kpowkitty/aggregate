@@ -1,0 +1,8 @@
+# secrets and database dumps
+.env*
+server.env
+*_dump.sql
+
+# made again inside the image
+node_modules
+dist

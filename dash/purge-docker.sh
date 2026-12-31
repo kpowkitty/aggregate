@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-
-docker stop $(docker ps -q)
-docker rm $(docker ps -aq)
-docker rmi -f $(docker images -q)
-docker volume rm $(docker volume ls -q)
+# Remove Aggregate's containers and images. Keeps the database volume, which
+# holds your linked banks, and leaves other projects alone.
+cd "$(dirname "$0")" && docker compose down --rmi local
