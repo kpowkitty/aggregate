@@ -1,0 +1,30 @@
+{
+  "name": "finance-dashboard",
+  "version": "1.0.0",
+  "description": "Aggregate - Your Personal Finance Dashboard!",
+  "main": "server317.js",
+  "scripts": {
+    "build": "vite build",
+    "start": "npm run build && node server317.js",
+    "dev": "nodemon --ignore client --ignore dist server317.js",
+    "dev:client": "vite",
+    "test": "npm run build && DB_NAME=authdb_test node --test --test-force-exit --test-concurrency=1 test/*.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "mysql2": "^3.14.1",
+    "plaid": "^30.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "nodemon": "^3.1.10",
+    "vite": "^8.4.6"
+  }
+}

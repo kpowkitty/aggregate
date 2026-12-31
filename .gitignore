@@ -1,0 +1,8 @@
+*DS_STORE
+node_modules/
+dist/
+
+# secrets and database dumps
+.env
+server.env
+*_dump.sql

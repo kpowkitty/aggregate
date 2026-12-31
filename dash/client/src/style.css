@@ -1,0 +1,236 @@
+/* Style config: change a value here to change it everywhere. */
+:root {
+  /* Colors */
+  --color-primary: #1a73e8;
+  --color-primary-dark: #1765cc;
+  --color-text: #5f6368;
+  --color-text-dark: #333333;
+  --color-border: #dadce0;
+  --color-background: #ffffff;
+  --color-surface: #f5f5f5;
+  --color-error: #c5221f;
+  --color-error-faint: #fce8e6;
+
+  /* Text */
+  --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  --text-sm: 0.9rem;
+  --text-md: 1rem;
+  --text-title: 1.6rem;
+
+  /* Spacing */
+  --space-xs: 5px;
+  --space-sm: 10px;
+  --space-md: 15px;
+  --space-lg: 20px;
+
+  /* Borders and shadows */
+  --border: 1px solid var(--color-border);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-sm: 0 2px 5px rgba(0, 0, 0, 0.1);
+
+  /* Bank menu */
+  --menu-top: 70px;
+
+  /* Motion */
+  --transition: 0.3s ease;
+}
+
+/* Plain elements */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-family);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+}
+
+/* Things laid out in a row */
+.top-bar,
+.actions,
+.menu-row,
+.message,
+.filters,
+.field {
+  display: flex;
+  align-items: center;
+}
+
+.actions,
+.field {
+  gap: var(--space-sm);
+}
+
+.message,
+.filters {
+  flex-wrap: wrap;
+}
+
+/* Buttons, inputs and menus */
+.btn,
+.field input,
+.field select {
+  padding: var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--color-text-dark);
+  background-color: var(--color-background);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.btn {
+  padding: var(--space-xs) var(--space-md);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-primary {
+  color: var(--color-background);
+  background-color: var(--color-primary);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-dark);
+}
+
+.btn-danger {
+  color: var(--color-background);
+  background-color: var(--color-error);
+}
+
+/* Layout */
+.top-bar {
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.top-bar h1 {
+  font-size: var(--text-title);
+  color: var(--color-primary);
+}
+
+.content {
+  padding: var(--space-lg);
+  overflow-x: auto;
+}
+
+/* Menu of linked banks. Left hidden by the browser until it's opened. */
+.menu {
+  inset: var(--menu-top) var(--space-lg) auto auto;
+  width: max-content; /* as wide as the longest row */
+  max-width: 90vw;
+  max-height: 80vh;
+  padding: var(--space-md);
+  overflow-y: auto;
+  scrollbar-gutter: stable; /* so the scrollbar doesn't squeeze the rows */
+  color: var(--color-text);
+  background-color: var(--color-background);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.menu h2 {
+  font-size: var(--text-md);
+  color: var(--color-primary);
+}
+
+.menu section + section {
+  margin-top: var(--space-lg);
+}
+
+.menu-row {
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-xs) 0;
+  font-size: var(--text-sm);
+}
+
+.menu-bank {
+  border-bottom: var(--border);
+}
+
+.menu-hidden span {
+  text-decoration: line-through;
+}
+
+/* Errors, and banks that need attention */
+.message {
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+.message-error {
+  color: var(--color-error);
+  background-color: var(--color-error-faint);
+}
+
+/* Row of filters above the table */
+.filters {
+  gap: var(--space-lg);
+  margin: var(--space-md) 0;
+}
+
+.field {
+  font-size: var(--text-sm);
+}
+
+.summary {
+  margin-left: auto;
+  color: var(--color-text-dark);
+}
+
+/* Transactions table */
+table {
+  width: 100%;
+  color: var(--color-primary);
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--space-sm);
+  text-align: left;
+  border: var(--border);
+}
+
+th,
+tbody tr:nth-child(even) {
+  background-color: var(--color-surface);
+}
+
+th {
+  cursor: grab;
+}
+
+tfoot {
+  font-weight: bold;
+}
+
+.dragging {
+  opacity: 0.6;
+}
+
+.drop-target {
+  background-color: var(--color-primary);
+  color: var(--color-background);
+}
+
+.no-data {
+  text-align: center;
+}
