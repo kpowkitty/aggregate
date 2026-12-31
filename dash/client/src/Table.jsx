@@ -6,13 +6,18 @@ import { useState } from 'react';
 
 /* Columns: labels and order come from the database */
 
-const money = v => (v == null ? 'N/A' : `$${v.toFixed(2)}`);
+const money = v => (v == null ? 'N/A' : `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`);
 
 // Plaid's dates have no time zone, so don't let ours shift them by a day
 const day = date => new Date(date).toLocaleDateString(undefined, { timeZone: 'UTC' });
 
 const cardOf = t => `${t.bank} ${t.account_mask || 'N/A'}`;
 const merchantOf = t => t.merchant_name || t.name || 'Unknown';
+
+// Plaid's categories for money that only moves between accounts. Other loan
+// payments, such as student loans, are real spending.
+const TRANSFER = /^(TRANSFER_IN|TRANSFER_OUT|LOAN_PAYMENTS_CREDIT_CARD_PAYMENT)/;
+const isTransfer = t => TRANSFER.test(t.personal_finance_category?.detailed);
 
 // Cell text for each column name in the database
 const CELL_TEXT = {
@@ -40,8 +45,8 @@ const DEFAULT_SORT = 'date-desc';
 const SORTS = {
 	'date-desc': ['Date (Newest First)', newestFirst],
 	'date-asc': ['Date (Oldest First)', byDate],
-	'amount-desc': ['Amount (Highest First)', reverse(byAmount)],
-	'amount-asc': ['Amount (Lowest First)', byAmount],
+	'amount-desc': ['Amount (Most Money In First)', reverse(byAmount)],
+	'amount-asc': ['Amount (Most Money Out First)', byAmount],
 	'merchant-asc': ['Merchant (A to Z)', byMerchant],
 	'merchant-desc': ['Merchant (Z to A)', reverse(byMerchant)],
 	'card-asc': ['Card (A to Z)', byCard],
@@ -94,6 +99,7 @@ export function datesOf(range) {
 export default function Table({ banks, columns, onColumns, dates, onDates, loading }) {
 	const [search, setSearch] = useState('');
 	const [sort, setSort] = useState(sortFromUrl);
+	const [hideTransfers, setHideTransfers] = useState(false);
 
 	// "united, uber" finds merchants containing either one
 	const terms = search.toLowerCase().split(',').map(term => term.trim()).filter(Boolean);
@@ -107,15 +113,19 @@ export default function Table({ banks, columns, onColumns, dates, onDates, loadi
 		.flatMap(bank => bank.transactions.map(t => ({ ...t, bank: bank.name })))
 		.filter(t => t.date >= dates.start && t.date <= dates.end)
 		.filter(t => isWanted(merchantOf(t)))
+		.filter(t => !(hideTransfers && isTransfer(t)))
 		.sort((a, b) => compare(a, b) || newestFirst(a, b));
 
 	const noMatches = banks.length > 0 ? 'No matching transactions.' : 'No transactions yet.';
+
+	// money in minus money out, rounded because adding decimals isn't exact
+	const total = Math.round(transactions.reduce((sum, t) => sum + t.amount, 0) * 100) / 100;
 
 	// the total goes under Amount, and its label in the first other column
 	const totalLabelColumn = columns.find(column => column.name !== 'amount').name;
 
 	function totalText(name) {
-		if (name === 'amount') return money(transactions.reduce((sum, t) => sum + t.amount, 0));
+		if (name === 'amount') return money(total);
 		return name === totalLabelColumn ? 'Total' : '';
 	}
 
@@ -139,6 +149,14 @@ export default function Table({ banks, columns, onColumns, dates, onDates, loadi
 				</label>
 				<DateFilter dates={dates} onDates={onDates} />
 				<Select label="Sort:" choices={SORTS} value={sort} onChange={changeSort} />
+				<label className="field">
+					<input
+						type="checkbox"
+						checked={hideTransfers}
+						onChange={e => setHideTransfers(e.target.checked)}
+					/>
+					Hide transfers and card payments
+				</label>
 
 				<p className="summary" role="status">
 					{loading ? 'Loading...' : `${transactions.length} transactions`}

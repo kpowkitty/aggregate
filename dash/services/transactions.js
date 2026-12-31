@@ -38,6 +38,15 @@ function addBalances(trans, accounts) {
 	return trans;
 }
 
-module.exports = { addBalances };
+/**
+ * Make money in positive and money out negative. Plaid does the opposite.
+ * @param {Object[]} trans - Transactions with Plaid's amounts
+ * @returns {Object[]} Copies with their amounts flipped
+ */
+function flipAmounts(trans) {
+	return trans.map(t => ({ ...t, amount: -t.amount }));
+}
+
+module.exports = { addBalances, flipAmounts };
 
 // vim: set ts=2 sw=2 sts=2 noet filetype=javascript:

@@ -8,7 +8,7 @@ const express = require('express');
 const router = express.Router();
 const { logError } = require('./middleware.js');
 const plaid = require('../services/plaid.js');
-const { addBalances } = require('../services/transactions.js');
+const { addBalances, flipAmounts } = require('../services/transactions.js');
 const Bank = require('../models/bank.js');
 const Column = require('../models/column.js');
 
@@ -38,7 +38,8 @@ async function loadBank({ id, name, access_token }, start, hidden) {
 		bank.cards = accounts.map(acc => ({
 			id: acc.account_id, name: acc.name, mask: acc.mask, hidden: hidden.has(acc.account_id),
 		}));
-		bank.transactions = addBalances(transactions, accounts)
+		// balances are worked out from Plaid's signs, so flip them last
+		bank.transactions = flipAmounts(addBalances(transactions, accounts))
 			.filter(t => !hidden.has(t.account_id));
 	} catch (err) {
 		const plaidError = plaid.errorOf(err);

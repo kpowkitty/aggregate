@@ -16,7 +16,7 @@ const Column = require('../models/column.js');
 const plaid = require('../services/plaid.js');
 
 const NEWEST_FIRST = ['Cafe', 'Uber', 'SparkFun', 'Payroll', 'Card Payment'];
-const LARGEST_FIRST = ['SparkFun', 'Uber', 'Cafe', 'Card Payment', 'Payroll'];
+const MONEY_IN_FIRST = ['Payroll', 'Card Payment', 'Cafe', 'Uber', 'SparkFun'];
 
 let base;
 
@@ -128,8 +128,8 @@ test('adding a bank fills in the table', async () => {
 	const [cafe, uber] = window.document.querySelectorAll('tbody tr');
 	const text = row => [...row.cells].map(cell => cell.textContent);
 	const day = date => new Date(date).toLocaleDateString(undefined, { timeZone: 'UTC' });
-	assert.deepEqual(text(cafe), ['Chase 0000', day(daysAgo(1)), '$7.00', 'Cafe', 'N/A', 'N/A']);
-	assert.deepEqual(text(uber), ['Chase 0000', day(daysAgo(2)), '$20.00', 'Uber', '$120.00', '$100.00']);
+	assert.deepEqual(text(cafe), ['Chase 0000', day(daysAgo(1)), '-$7.00', 'Cafe', 'N/A', 'N/A']);
+	assert.deepEqual(text(uber), ['Chase 0000', day(daysAgo(2)), '-$20.00', 'Uber', '$120.00', '$100.00']);
 });
 
 test('banks are still there after a refresh, sorted together', async () => {
@@ -147,8 +147,8 @@ test('sorting works and survives a refresh', async () => {
 
 	for (const [sort, names] of [
 		['date-asc', [...NEWEST_FIRST].reverse()],
-		['amount-desc', LARGEST_FIRST],
-		['amount-asc', [...LARGEST_FIRST].reverse()],
+		['amount-desc', MONEY_IN_FIRST],
+		['amount-asc', [...MONEY_IN_FIRST].reverse()],
 		['date-desc', NEWEST_FIRST],
 	]) {
 		chooseSort(window, sort);
@@ -172,11 +172,11 @@ test('sorting by merchant groups each merchant, newest first', async (t) => {
 
 	const window = await openPage('/?sort=merchant-asc');
 	assert.deepEqual(column(window, 3), ['Cafe', 'Cafe', 'Uber', 'uber']);
-	assert.deepEqual(column(window, 2), ['$4.00', '$2.00', '$3.00', '$1.00']);
+	assert.deepEqual(column(window, 2), ['-$4.00', '-$2.00', '-$3.00', '-$1.00']);
 
 	chooseSort(window, 'merchant-desc');
 	await until(() => column(window, 3)[0] === 'Uber');
-	assert.deepEqual(column(window, 2), ['$3.00', '$1.00', '$4.00', '$2.00']);
+	assert.deepEqual(column(window, 2), ['-$3.00', '-$1.00', '-$4.00', '-$2.00']);
 });
 
 test('sorting by card groups each card, newest first', async () => {
@@ -266,17 +266,17 @@ test('searching shows one merchant with its total', async () => {
 	const window = await openPage();
 	const search = window.document.querySelector('[type=search]');
 	assert.equal(summaryOf(window), '10 transactions');
-	assert.deepEqual(totalRow(window), ['Total', '', '$-816.00', '', '', '']);
+	assert.deepEqual(totalRow(window), ['Total', '', '$816.00', '', '', '']);
 
 	type(window, search, ' uBER');
 	await until(() => column(window, 3).length === 2);
 	assert.deepEqual(column(window, 3), ['Uber', 'Uber']);
 	assert.equal(summaryOf(window), '2 transactions');
-	assert.deepEqual(totalRow(window), ['Total', '', '$40.00', '', '', '']);
+	assert.deepEqual(totalRow(window), ['Total', '', '-$40.00', '', '', '']);
 
 	// the total stays under Amount when it's moved
 	await drag(window, 'Amount', 'Card');
-	assert.deepEqual(totalRow(window), ['$40.00', 'Total', '', '', '', '']);
+	assert.deepEqual(totalRow(window), ['-$40.00', 'Total', '', '', '', '']);
 
 	type(window, search, 'nothing');
 	await until(() => window.document.querySelector('.no-data'));
@@ -301,6 +301,35 @@ test('searching for several merchants shows any of them', async (t) => {
 		type(window, window.document.querySelector('[type=search]'), search);
 		await until(() => String(column(window, 3)) === String(names));
 	}
+});
+
+test('transfers and card payments can be hidden, and leave the total', async (t) => {
+	await Bank.create('Chase', 'SECRET-a', 'a');
+	const trans = [
+		['Cafe', 5, 'FOOD_AND_DRINK_COFFEE'],
+		['Uncategorized', 3, null],
+		['Student Loan', 10, 'LOAN_PAYMENTS_STUDENT_LOAN_PAYMENT'],
+		['Card Payment', 100, 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'],
+		['To Savings', 200, 'TRANSFER_OUT_SAVINGS'],
+		['From Savings', -50, 'TRANSFER_IN_SAVINGS'],
+	].map(([name, amount, detailed], i) => ({
+		transaction_id: name, date: daysAgo(i + 1), amount, name,
+		personal_finance_category: detailed && { detailed },
+	}));
+	t.mock.method(plaid, 'getTransactions', async () => ({ transactions: trans, accounts: [] }));
+
+	const window = await openPage();
+	const checkbox = window.document.querySelector('[type=checkbox]');
+	assert.equal(column(window, 3).length, 6);
+	assert.equal(totalRow(window)[2], '-$268.00');
+
+	checkbox.click();
+	await until(() => column(window, 3).length === 3);
+	assert.deepEqual(column(window, 3), ['Cafe', 'Uncategorized', 'Student Loan']);
+	assert.equal(totalRow(window)[2], '-$18.00');
+
+	checkbox.click();
+	await until(() => column(window, 3).length === 6);
 });
 
 test('custom dates limit the rows but not the balances', async () => {
